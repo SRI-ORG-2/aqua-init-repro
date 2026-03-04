@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: init-security-repro
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: repro
+  template:
+    metadata:
+      labels:
+        app: repro
+    spec:
+
+      # MAIN CONTAINER (SECURE)
+      containers:
+      - name: main-app
+        image: nginx:1.25
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          runAsUser: 1000
+
+      # INIT CONTAINER (NO SECURITY CONTEXT)
+      initContainers:
+      - name: datadog
+        image: nginx:1.25
+        command:
+          - /bin/sh
+          - -c
+          - echo "init container running"
+
+      # OPTIONAL: Explicit empty pod-level security context
+      securityContext: {}
